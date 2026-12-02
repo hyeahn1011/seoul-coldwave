@@ -1,9 +1,7 @@
 """서울 한파쉼터 배치 점검 — 산업데이터시각화 개인 프로젝트
 
-사용자: 구청 복지·재난 담당자
 결정:   한파쉼터를 어느 구에 더 배분할지
 질문:   한파가 잦은 구는 고령 인구 대비 한파쉼터가 충분한가?
-실행:   python -m streamlit run app.py
 """
 import json
 from pathlib import Path
@@ -183,7 +181,7 @@ st.write("")
 tab_where, tab_member, tab_data = st.tabs(["어디에 늘릴까", "회원제 문제", "데이터와 기준"])
 
 
-# 5. 탭 1: 지도 · 산점도 · 부족분
+# 5. 탭 1: 지도 · 산점도 · 부족분 (산점도랑 가로막대는 직접작성)
 with tab_where:
     left, right = st.columns([1, 1.15], gap="large")
 
@@ -223,28 +221,24 @@ with tab_where:
                         unsafe_allow_html=True)
             show = view["우선대상"] | (view["한파일"] > mx) | (view["쉼터지표"] > my * 1.6)
             show = show.reindex(view.sort_values("우선대상").index)
-            # 점 = 구 하나 · 색 = 우선 지정 대상 여부 (10주차 3-1 산점도와 툴팁)
+            # 점 = 구 하나 · 색 = 우선 지정 대상 여부
             sc = view.assign(구분=view["우선대상"].map({True: "우선 지정 대상", False: "그 외"}))
             sc = sc.sort_values("우선대상")  # 회색 점을 먼저 그려 주황 점이 위에 오게
             x_max, y_max = sc["한파일"].max() * 1.12 + 0.5, sc["쉼터지표"].max() * 1.15
-            fig_sc = px.scatter(sc, x="한파일", y="쉼터지표", color="구분",
-                                color_discrete_map={"우선 지정 대상": ORANGE, "그 외": GRAY},
-                                hover_data=["구", "쉼터수", "주의"],
-                                labels={"한파일": "한파일(일)", "쉼터지표": f"{per} 쉼터 수(곳)",
-                                        "쉼터수": "쉼터 수", "구분": "구분"})
-            # 한 계열만 강조 (10주차 4-1): 우선 지정 대상만 점을 크게
+            fig_sc = px.scatter(sc, x="한파일", y="쉼터지표", color="구분", color_discrete_map={"우선 지정 대상": ORANGE, "그 외": GRAY}, hover_data=["구", "쉼터수", "주의"],
+                                labels={"한파일": "한파일(일)", "쉼터지표": f"{per} 쉼터 수(곳)", "쉼터수": "쉼터 수", "구분": "구분"})
+            # 한 계열만 강조: 우선 지정 대상만 점을 크게
             fig_sc.update_traces(marker_size=9, marker_line_color="white", marker_line_width=2)
             fig_sc.update_traces(marker_size=12, selector={"name": "우선 지정 대상"})
-            # 기준선 (10주차 4-2): 서울 평균 두 개로 네 칸을 나눔
+            # 기준선: 서울 평균 두 개로 네 칸을 나눔
             fig_sc.add_vline(x=mx, line_dash="dot", line_color="#9a9a9a", line_width=1)
             fig_sc.add_hline(y=my, line_dash="dot", line_color="#9a9a9a", line_width=1)
-            # 직접 라벨 (10주차 4-4): 필요한 구에만 이름
+            # 직접 라벨: 필요한 구에만 이름
             for _, row in sc[show].iterrows():
                 dx, dy, anchor = LABEL_SHIFT.get(row["구"], (0, 14, "center"))
                 fig_sc.add_annotation(x=row["한파일"], y=row["쉼터지표"], text=row["라벨"], showarrow=False,
                                       xshift=dx, yshift=dy, xanchor=anchor,
-                                      font=dict(color=INK if row["우선대상"] else INK2, size=12))
-            # 주석 (10주차 4-4)
+                                      font=dict(color=INK if row["우선대상"] else INK2, size=12)
             fig_sc.add_annotation(x=x_max, y=my * 0.04, xanchor="right", yanchor="bottom", showarrow=False,
                                   text="춥고 쉼터 부족", font=dict(color=ORANGE, size=13))
             style(fig_sc, 440, legend=True)
@@ -261,11 +255,9 @@ with tab_where:
             st.info("이 조건에서는 우선 지정 대상 구가 없습니다.")
         else:
             bar = need.sort_values("부족분")
-            # 가로 막대: 큰 값이 위로, 0에서 시작, 막대 끝에 값 (5주차 4-2 · 10주차 3-2)
+            # 가로 막대: 큰 값이 위로, 0에서 시작, 막대 끝에 값
             bar["라벨"] = bar["부족분"].round(0).astype(int).astype(str) + "곳"
-            fig_bar = px.bar(bar, x="부족분", y="구", orientation="h", text="라벨",
-                             hover_data=["한파일", "쉼터수", "쉼터지표"],
-                             labels={"부족분": "부족한 쉼터(곳)", "구": "", "쉼터지표": f"{per} 쉼터"})
+            fig_bar = px.bar(bar, x="부족분", y="구", orientation="h", text="라벨", hover_data=["한파일", "쉼터수", "쉼터지표"], abels={"부족분": "부족한 쉼터(곳)", "구": "", "쉼터지표": f"{per} 쉼터"})
             fig_bar.update_traces(marker_color=ORANGE, textposition="outside", textfont=dict(color=INK, size=13))
             style(fig_bar, 60 + 42 * len(bar))
             fig_bar.update_layout(bargap=0.45)
@@ -290,7 +282,6 @@ with tab_member:
         comp.loc[comp["실내"] & ~comp["누구나"], "종류"] = "회원제"
         comp.loc[~comp["실내"], "종류"] = "야외 방풍시설"
         comp = comp.groupby(["구", "종류"]).size().rename("쉼터수").reset_index()
-        # 긴 형식 표(구 · 종류 · 쉼터수)를 px.bar에 넣으면 종류별로 막대가 쌓임 (4주차 긴 표 · 10주차 3-2)
         order = share.sort_values(ascending=False).index.tolist()
         kinds = ["누구나 이용", "회원제", "야외 방풍시설"]
         comp["순서"] = comp["구"].map({g: i for i, g in enumerate(order)})
