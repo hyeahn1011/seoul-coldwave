@@ -1,12 +1,11 @@
 """서울 한파쉼터, 추운 곳에 충분한가 — 산업데이터시각화 개인 프로젝트
 
 사용자: 구청 복지·재난 담당자
-결정:   올겨울 한파쉼터를 어느 구에, 언제 더 지정·운영할지
+결정:   한파쉼터를 어느 구에 더 배분할지
 질문:   한파가 잦은 구일수록 고령 인구 대비 한파쉼터가 충분한가?
 실행:   python -m streamlit run app.py
 """
 import json
-from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -91,8 +90,6 @@ def load():
     start = y.where(m >= 11, y - 1)
     daily["시즌"] = start.astype(str) + "-" + (start + 1).astype(str).str[-2:]
     daily = daily[m.isin([12, 1, 2]) & daily["최저기온"].notna()].copy()
-    winter_start = pd.to_datetime(daily["시즌"].str[:4] + "-12-01")
-    daily["주차"] = ((daily["날짜"] - winter_start).dt.days // 7 + 1).clip(upper=13)
     winter_days = daily.groupby("시즌")["날짜"].nunique()
 
     shelters = pd.read_csv(DATA / "shelters.csv")
@@ -118,7 +115,6 @@ scope_label = st.sidebar.radio("③ 어떤 쉼터를 셀까?", list(SCOPES),
                                help="서울 실내 쉼터의 절반 가까이가 회원제 경로당 등입니다")
 pop_label = st.sidebar.radio("④ 기준 인구", list(POPS),
                              help="한랭질환 환자의 57%, 추정 사망자의 79%가 65세 이상")
-gu_pick = st.sidebar.selectbox("⑤ '언제' 탭에서 볼 구", WEATHER_GU, index=WEATHER_GU.index("노원구"))
 scope, pop_col = SCOPES[scope_label], POPS[pop_label]
 per = "고령 1만 명당" if pop_col == "고령인구" else "주민 1만 명당"
 
@@ -162,16 +158,18 @@ r = view["한파일"].corr(view["쉼터지표"])
 st.markdown('<div class="eyebrow">서울 한파쉼터 배치 점검 · 2026-27 겨울</div>', unsafe_allow_html=True)
 st.markdown('<div class="headline">한파쉼터는 추운 동네에 충분할까?</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="lede">구청 복지·재난 담당자가 <b>올겨울 한파쉼터를 어느 구에, 언제 더 지정·운영할지</b> '
-    '정하도록 돕는 대시보드입니다. 과거 5개 겨울의 추위와 현재 쉼터·고령 인구를 비교합니다.</div>',
+    '<div class="lede">지금까지의 한파쉼터 운영 현황을 보고 '
+    '<b>필요한 구에 쉼터를 적절히 배분</b>할 수 있도록 돕는 대시보드입니다. '
+    '과거 5개 겨울의 추위와 현재 쉼터·고령 인구를 비교합니다.</div>',
     unsafe_allow_html=True)
 
-names = ", ".join(need["구"].head(6))
-st.markdown(
-    f'<div class="finding">추위와 쉼터 수는 거의 관계가 없습니다 (r = {r:.2f}). '
-    f'그 결과 <b>{len(need)}개 구</b>({names})가 서울 평균보다 춥지만 쉼터는 적고, '
-    f'평균 수준이 되려면 쉼터 <b>{need["부족분"].sum():.0f}곳</b>이 더 필요합니다.</div>',
-    unsafe_allow_html=True)
+if len(need):
+    names = ", ".join(need["구"].head(6)) + (f" 외 {len(need) - 6}개" if len(need) > 6 else "")
+    gap = (f"<b>{len(need)}개 구</b>({names})는 서울 평균보다 춥지만 {per} 쉼터가 평균({my:.1f}곳)보다 적습니다. "
+           f"이 구들을 평균 수준으로 맞추려면 쉼터 <b>{need['부족분'].sum():.0f}곳</b>을 더 지정해야 합니다.")
+else:
+    gap = "서울 평균보다 추운 구는 모두 쉼터가 평균 이상입니다."
+st.markdown(f'<div class="finding">{gap}</div>', unsafe_allow_html=True)
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("서울 평균 한파일", f"{mx:.1f}일", help="구별 한파일의 평균 (종로구 제외)")
@@ -181,7 +179,7 @@ c4.metric("우선 지정 대상", f"{len(need)}개 구 · {need['부족분'].sum
           help="서울 평균보다 춥고 쉼터는 적은 구 / 평균 수준까지 더 필요한 쉼터 수")
 
 st.write("")
-tab_where, tab_when, tab_member, tab_data = st.tabs(["어디에 늘릴까", "언제 늘릴까", "회원제 문제", "데이터와 기준"])
+tab_where, tab_member, tab_data = st.tabs(["어디에 늘릴까", "회원제 문제", "데이터와 기준"])
 
 
 # 5. 탭 1: 지도 · 산점도 · 부족분
@@ -272,34 +270,7 @@ with tab_where:
             st.caption(f"부족분 = (서울 평균 − 해당 구) × {pop_label} ÷ 1만 · 합계 {need['부족분'].sum():.0f}곳")
 
 
-# 6. 탭 2: 주차별 히트맵
-with tab_when:
-    with st.container(border=True):
-        d = daily[daily["구"] == gu_pick].assign(한파=lambda x: x["최저기온"] <= cut)
-        table = d.pivot_table(index="시즌", columns="주차", values="한파", aggfunc="mean") * 100
-        peak = table.mean().sort_values(ascending=False).index[:2].tolist()
-        week = lambda w: f"{(date(2025, 12, 1) + timedelta(days=7 * (int(w) - 1))):%-m/%-d}"
-        st.markdown(f'<p class="chart-q">{gu_pick}는 언제 추운가</p>', unsafe_allow_html=True)
-        st.markdown(f'<p class="chart-a">5개 겨울 평균으로 <b>{peak[0]}주차({week(peak[0])}~)</b>와 '
-                    f'<b>{peak[1]}주차({week(peak[1])}~)</b>에 한파가 가장 잦았습니다. '
-                    '이 시기에 쉼터 야간·주말 연장 운영을 집중하면 됩니다.</p>', unsafe_allow_html=True)
-        table.columns = [f"{w}주<br>{week(w)}" for w in table.columns]
-        fig_hm = px.imshow(table, color_continuous_scale="Blues", zmin=0, zmax=100, text_auto=".0f",
-                           aspect="auto", labels={"x": "", "y": "", "color": "한파일 비율(%)"})
-        fig_hm.update_traces(xgap=3, ygap=3, textfont=dict(size=12))
-        if season != "5시즌 평균":
-            i = list(table.index).index(season)
-            fig_hm.add_shape(type="rect", x0=-0.5, x1=12.5, y0=i - 0.5, y1=i + 0.5,
-                             line=dict(color=ORANGE, width=2.5))
-        style(fig_hm, 380)
-        fig_hm.update_xaxes(showgrid=False, side="top")
-        fig_hm.update_yaxes(showgrid=False, tickfont=dict(color=INK, size=13))
-        fig_hm.update_layout(coloraxis_colorbar=dict(thickness=10, len=0.8, ticksuffix="%", outlinewidth=0))
-        st.plotly_chart(fig_hm, width="stretch")
-        st.caption("칸 = 그 주 7일 중 한파일 비율(%) · 날짜는 주가 시작하는 날 · 왼쪽 사이드바 ⑤에서 구를 바꿀 수 있어요")
-
-
-# 7. 탭 3: 쉼터 구성 (회원제 비중)
+# 6. 탭 2: 쉼터 구성 (회원제 비중)
 with tab_member:
     with st.container(border=True):
         indoor = shelters[shelters["실내"]]
@@ -331,7 +302,7 @@ with tab_member:
         st.caption("구 이름 옆 % = 실내 쉼터 중 회원제 비율 · 회원제 비율이 낮은 구부터 위에서 아래로")
 
 
-# 8. 탭 4: 표·내려받기·기준
+# 7. 탭 3: 표·내려받기·기준
 with tab_data:
     out = view[["구", "한파일", pop_col, "쉼터수", "쉼터지표", "우선대상", "부족분", "주의"]]
     out = out.sort_values(["우선대상", "부족분", "한파일"], ascending=False).round(1)
