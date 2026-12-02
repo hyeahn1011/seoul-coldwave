@@ -238,7 +238,7 @@ with tab_where:
                 dx, dy, anchor = LABEL_SHIFT.get(row["구"], (0, 14, "center"))
                 fig_sc.add_annotation(x=row["한파일"], y=row["쉼터지표"], text=row["라벨"], showarrow=False,
                                       xshift=dx, yshift=dy, xanchor=anchor,
-                                      font=dict(color=INK if row["우선대상"] else INK2, size=12)
+                                      font=dict(color=INK if row["우선대상"] else INK2, size=12))
             fig_sc.add_annotation(x=x_max, y=my * 0.04, xanchor="right", yanchor="bottom", showarrow=False,
                                   text="춥고 쉼터 부족", font=dict(color=ORANGE, size=13))
             style(fig_sc, 440, legend=True)
@@ -257,7 +257,7 @@ with tab_where:
             bar = need.sort_values("부족분")
             # 가로 막대: 큰 값이 위로, 0에서 시작, 막대 끝에 값
             bar["라벨"] = bar["부족분"].round(0).astype(int).astype(str) + "곳"
-            fig_bar = px.bar(bar, x="부족분", y="구", orientation="h", text="라벨", hover_data=["한파일", "쉼터수", "쉼터지표"], abels={"부족분": "부족한 쉼터(곳)", "구": "", "쉼터지표": f"{per} 쉼터"})
+            fig_bar = px.bar(bar, x="부족분", y="구", orientation="h", text="라벨", hover_data=["한파일", "쉼터수", "쉼터지표"], labels={"부족분": "부족한 쉼터(곳)", "구": "", "쉼터지표": f"{per} 쉼터"})
             fig_bar.update_traces(marker_color=ORANGE, textposition="outside", textfont=dict(color=INK, size=13))
             style(fig_bar, 60 + 42 * len(bar))
             fig_bar.update_layout(bargap=0.45)
