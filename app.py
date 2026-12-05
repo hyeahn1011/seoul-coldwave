@@ -25,7 +25,7 @@ st.markdown("""
 <style>
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
 html, body, [class*="css"], .stMarkdown, .stMetric, button, input { font-family: Pretendard, -apple-system, sans-serif; }
-.block-container { padding-top: 2.2rem; max-width: 1280px; }
+.block-container { padding-top: 4rem; max-width: 1280px; }
 h1, h2, h3 { letter-spacing: -0.02em; }
 .eyebrow { color: #257de0; font-weight: 600; font-size: 0.85rem; letter-spacing: 0.04em; margin-bottom: 0.2rem; }
 .headline { font-size: 2.1rem; font-weight: 700; line-height: 1.25; margin: 0 0 0.6rem; letter-spacing: -0.03em; }
