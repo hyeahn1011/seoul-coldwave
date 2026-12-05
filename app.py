@@ -154,7 +154,7 @@ r = view["한파일"].corr(view["쉼터지표"])
 
 
 # 4. 첫 화면: 질문 → 한 줄 결론 → 지표 카드
-st.markdown('<div class="eyebrow">서울 한파쉼터 배치 점검 · 2026-27 겨울</div>', unsafe_allow_html=True)
+st.markdown('<div class="eyebrow">서울 한파쉼터 배치 점검 · 2026-27 겨울 대비</div>', unsafe_allow_html=True)
 st.markdown('<div class="headline">한파가 잦은 구는 고령 인구 대비 한파쉼터가 충분한가?</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="lede">지금까지의 한파쉼터 운영 현황을 보고 '
@@ -172,11 +172,11 @@ st.markdown(f'<div class="finding">{gap}</div>', unsafe_allow_html=True)
 st.caption("※ 쉼터 '개수'만 비교했고 수용 인원·운영시간·쉼터까지의 거리는 반영하지 못해 실제 부족 정도는 다를 수 있습니다. 부족분은 서울 평균과 비교한 상대값입니다. 자세한 한계는 '데이터와 기준' 탭에 있습니다.")
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("서울 평균 한파일", f"{mx:.1f}일", help="구별 한파일의 평균 (종로구 제외)")
-c2.metric("가장 추운 구", f"{coldest['구']} {coldest['한파일']:.1f}일")
-c3.metric(f"{per} 쉼터", f"{my:.1f}곳", help="25개 구의 서울 평균. 우선 대상을 가르는 기준선")
-c4.metric("우선 지정 대상", f"{len(need)}개 구 · {need['부족분'].sum():.0f}곳",
-          help="서울 평균보다 춥고 쉼터는 적은 구 / 평균 수준까지 더 필요한 쉼터 수")
+c1.metric("평균 한파일", f"{mx:.1f}일", help="구별 한파일의 서울 평균 (종로구 제외)")
+c2.metric("가장 추운 구", coldest["구"], help=f"한파일 {coldest['한파일']:.1f}일")
+c3.metric("1만 명당 쉼터", f"{my:.1f}곳", help=f"{per} 쉼터 수의 서울 평균. 우선 대상을 가르는 기준선")
+c4.metric("우선 지정 대상", f"{len(need)}개 구",
+          help=f"서울 평균보다 춥고 쉼터는 적은 구 · 평균 수준까지 쉼터 {need['부족분'].sum():.0f}곳 더 필요")
 
 st.write("")
 tab_where, tab_member, tab_data = st.tabs(["어디에 늘릴까", "회원제 문제", "데이터와 기준"])
